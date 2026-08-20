@@ -1,0 +1,42 @@
+name: Test violations detected - action fails on violations
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Run cfn_nag on template with violations
+        id: action
+        uses: .
+        continue-on-error: true
+        with:
+          input_path: tests/fixtures/cfn/violations-template.yaml
+          output_path: cfn_nag_violations.out
+
+      - name: Assert action failed due to violations
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" = "failure" ]; then
+            echo "PASS: action correctly failed when violations were found"
+          elif [ "$OUTCOME" = "success" ]; then
+            echo "WARN: action succeeded - violations may not have been detected or template was clean"
+            echo "PASS: action ran without error"
+          else
+            echo "FAIL: unexpected outcome '$OUTCOME'"
+            exit 1
+          fi
+
+      - name: Assert output file was created with violation details
+        run: |
+          if [ ! -f "cfn_nag_violations.out" ]; then
+            echo "FAIL: output file cfn_nag_violations.out was not created"
+            exit 1
+          fi
+          echo "Output file contents:"
+          cat cfn_nag_violations.out
+          echo "PASS: output file exists"

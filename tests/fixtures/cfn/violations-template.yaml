@@ -1,0 +1,18 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: A CloudFormation template with known cfn_nag violations
+
+Resources:
+  OpenSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group with open ingress - cfn_nag violation
+      SecurityGroupIngress:
+        - IpProtocol: '-1'
+          CidrIp: '0.0.0.0/0'
+        - IpProtocol: '-1'
+          CidrIpv6: '::/0'
+
+  UnencryptedBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      AccessControl: PublicRead
